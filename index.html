@@ -134,6 +134,7 @@ $('serialBtn').onclick = async () => {
       if (!(e.name === 'InvalidStateError' || /already open/i.test(e.message))) throw e;
     }
     if (!port.writable) throw new Error('Port is open in another tab. Close other scanner or MakeCode tabs and reload.');
+    try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (e) {}
     writer = port.writable.getWriter();
     log('Bridge micro:bit connected.');
   } catch (e) {
