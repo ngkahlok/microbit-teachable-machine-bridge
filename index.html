@@ -125,20 +125,32 @@ $('startBtn').onclick = async () => {
 
 $('serialBtn').onclick = async () => {
   if (!('serial' in navigator)) { log('This browser has no Web Serial. Use Chrome or Edge.'); return; }
+  if (writer) { log('Bridge micro:bit already connected. Use "Test: send OPEN".'); return; }
   try {
     port = await navigator.serial.requestPort();
-    await port.open({ baudRate: 115200 });
+    try {
+      await port.open({ baudRate: 115200 });
+    } catch (e) {
+      if (!(e.name === 'InvalidStateError' || /already open/i.test(e.message))) throw e;
+    }
+    if (!port.writable) throw new Error('Port is open in another tab. Close other scanner or MakeCode tabs and reload.');
     writer = port.writable.getWriter();
     log('Bridge micro:bit connected.');
   } catch (e) {
+    writer = null;
     log('Serial error: ' + e.message);
   }
 };
 
 async function sendToMicrobit(msg) {
   if (!writer) { log('Bridge micro:bit not connected: ' + msg + ' NOT sent'); return; }
-  await writer.write(new TextEncoder().encode(msg + '\n'));
-  log('Sent ' + msg + ' to micro:bit');
+  try {
+    await writer.write(new TextEncoder().encode(msg + '\n'));
+    log('Sent ' + msg + ' to micro:bit');
+  } catch (e) {
+    writer = null;
+    log('Send failed (' + e.message + '). Unplug and replug the micro:bit, reload, connect again.');
+  }
 }
 
 $('testBtn').onclick = () => sendToMicrobit('OPEN');
